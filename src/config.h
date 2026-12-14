@@ -23,6 +23,7 @@ struct Config {
     int   ikLeft = 3, ikRight = 4; // oyunda dogrulandi: 3 = sol kol, 4 = sag kol
     float headForward    = 0.15f; // kamera kafanin kac m onunde (sapka/kafa gorunmesin)
     float headUp         = 0.0f;
+    int   camMode        = 1;     // 1 = oyunun kendi FP kamerasi (titremez, kafa gorunmez), 0 = eski
     bool  walkWithKeys   = true;  // yayan yururken joystick -> W/A/S/D
     bool  xboxLayout     = true;  // menude A/B/joystick ile gezinme
     bool  showHands      = true;
@@ -68,6 +69,8 @@ inline Config LoadConfig(const char* file) {
     c.ikRight        = GetPrivateProfileIntA("VR", "IKRight", 4, path);
     c.headForward    = f("HeadForward", c.headForward);
     c.headUp         = f("HeadUp", c.headUp);
+    c.camMode        = GetPrivateProfileIntA("VR", "CamMode", 1, path);
+    if (c.camMode == 1) c.stereo = false;   // oyun kamerasi tek goruntu verir
     c.walkWithKeys   = GetPrivateProfileIntA("VR", "WalkWithKeys", 1, path) != 0;
     c.xboxLayout     = GetPrivateProfileIntA("VR", "XboxMenu", 1, path) != 0;
     c.showHands      = GetPrivateProfileIntA("VR", "ShowHands", 1, path) != 0;

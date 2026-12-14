@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 // Kullandigimiz oyun fonksiyonlari. Hash'ler alloc8or/rdr3-nativedb-data'dan
 // (2026-12-13) dogrulandi; tahmin edilen hash yok.
 #include <type_traits>
@@ -30,6 +30,7 @@ inline bool IS_PLAYER_CONTROL_ON(Player p) { return sh::Invoke<int>(0x7964097FCE
 inline bool IS_PED_ON_MOUNT(Ped p) { return sh::Invoke<int>(0x460BC76A0E10655E, p) != 0; }
 inline float GET_ENTITY_HEADING(int e) { return sh::Invoke<float>(0xC230DD956E2F5507, e); }
 inline void SET_CONTROL_VALUE_NEXT_FRAME(int pad, Hash action, float v) { sh::Invoke<int>(0xE8A25867FBA3B05E, pad, action, v); }
+inline void SET_ENTITY_HEADING(Ped e, float h) { sh::Invoke<void>(0xCF2B9C0645C4651B, e, h); }
 inline void SET_PED_CAN_ARM_IK(Ped p, bool on) { sh::Invoke<void>(0x6C3B4D6D13B4C841, p, (int)on); }
 // ikIndex: 3 = sol kol, 4 = sag kol (GTA V'deki IK_PART siralamasi; RDR2'de oyunda dogrulanacak)
 // entity 0 + bone -1 -> offset dunya koordinati olarak kullanilir

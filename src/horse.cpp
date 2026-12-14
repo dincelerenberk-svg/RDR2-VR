@@ -125,10 +125,15 @@ void UpdateRidingControls(const Config& cfg) {
         if (sprintFramesLeft > 0) { Press(hSprint, true); sprintFramesLeft--; }
     } else {
         sprintFramesLeft = 0;
-        if (lr != 0.f) N::SET_CONTROL_VALUE_NEXT_FRAME(0, hMoveLR, lr);
-        if (ud != 0.f) N::SET_CONTROL_VALUE_NEXT_FRAME(0, hMoveUD, ud);
+        // YENI YURUME: yayayken sadece klavye (W/A/S/D + Shift) kullanilir; oyunun kendi yurume
+        // sistemi calisir, karakter kameranin (= kafanin) baktigi yone yurur. Eski eksen enjeksiyonu
+        // klavyeyle cakisip takilmalara yol aciyordu, kaldirildi.
         if (cfg.walkWithKeys) WalkWithKeys(c.stickX, c.stickY, c.a);
-        Press(run, c.a);
+        else {
+            if (lr != 0.f) N::SET_CONTROL_VALUE_NEXT_FRAME(0, hMoveLR, lr);
+            if (ud != 0.f) N::SET_CONTROL_VALUE_NEXT_FRAME(0, hMoveUD, ud);
+            Press(run, c.a);
+        }
         Press(jump, c.x);
         Press(enter, c.y);
         Press(melee, c.b); Press(reload, c.b);

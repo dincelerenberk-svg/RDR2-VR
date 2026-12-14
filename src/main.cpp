@@ -180,6 +180,71 @@ static void UpdateVRCamera() {
     if (g_cfg.stereo) g_eye ^= 1;
 }
 
+// ---------------------------------------------------------------------------------------------
+// YENI KAMERA (CamMode=1): ayri bir kamera kurmak yerine oyunun KENDI birinci sahis kamerasini
+// kafayla dondururuz. Faydalari:
+//  - Oyun kendi FP kamerasinda karakterin kafasini/sapkasini gizler -> kafa gorunmez.
+//  - Kamera oyunun kendi yumusatmasiyla hareket eder -> titreme olmaz.
+//  - Karakter her zaman baktigin yone yurur (W = bakis yonu).
+// Saga/sola donme: sag joystick karakterin govdesini dondurur (yumusak donus).
+// ---------------------------------------------------------------------------------------------
+static void UpdateVRCameraNative() {
+    N::FORCE_FIRST_PERSON_CAM_THIS_FRAME();
+    Ped ped = N::PLAYER_PED_ID();
+    bool onHorse = N::IS_PED_ON_MOUNT(ped);
+    HeadPose head = GetHeadPose();
+    Controllers c = vr::LatestControllers();
+
+    static float yawOffset = 0.f;
+    static bool lastRecenter = false;
+    if (c.recenter && !lastRecenter) { yawOffset = head.yaw; Log("Goruntu ortalandi."); }
+    lastRecenter = c.recenter;
+    head.yaw -= yawOffset;
+    c.aim.yaw -= yawOffset;
+
+    // Yumusak donus (yaya): govdeyi dondur. Atta at kendi joystick'iyle doner.
+    static DWORD last = GetTickCount();
+    DWORD now = GetTickCount();
+    float dt = (now - last) / 1000.f; last = now;
+    if (dt > 0.1f) dt = 0.1f;
+    if (!onHorse && fabsf(c.turnX) > g_cfg.stickDeadzone) {
+        float h = N::GET_ENTITY_HEADING(ped) - c.turnX * g_cfg.turnSpeed * 150.f * dt;   // derece/sn
+        N::SET_ENTITY_HEADING(ped, h);
+    }
+
+    float bodyYaw = N::GET_ENTITY_HEADING(ped);
+    float hy = head.yaw   * (g_cfg.invertYaw   ? -1.f : 1.f);
+    float hp = head.pitch * (g_cfg.invertPitch ? -1.f : 1.f);
+
+    // Nisan: LT basiliyken oyunun nisani sag kolun gosterdigi yere
+    static Hash hAim = N::GET_HASH_KEY("INPUT_AIM"), hAttack = N::GET_HASH_KEY("INPUT_ATTACK");
+    g_aiming = c.valid && c.triggerL > 0.5f;
+    if (c.valid && c.trigger > 0.7f) N::SET_CONTROL_VALUE_NEXT_FRAME(0, hAttack, 1.0f);
+    if (g_aiming) {
+        N::SET_CONTROL_VALUE_NEXT_FRAME(0, hAim, 1.0f);
+        hy = c.aim.yaw; hp = c.aim.pitch;
+    }
+
+    // Oyun kamerasi: karaktere gore goreli aci = kafa (veya nisan) acisi
+    float rel = hy;
+    while (rel > 180.f) rel -= 360.f;
+    while (rel < -180.f) rel += 360.f;
+    N::SET_GAMEPLAY_CAM_RELATIVE_HEADING(rel);
+    N::SET_GAMEPLAY_CAM_RELATIVE_PITCH(hp);
+
+    // Eller: takip alani -> dunya donusu = govde yonu (kafa acisi zaten govdeye gore)
+    Vec3 basePos = N::GET_GAMEPLAY_CAM_COORD();
+    HeadPose headNoYaw = head;
+    if (g_cfg.handIK && c.valid && !g_aiming) {
+        N::SET_PED_CAN_ARM_IK(ped, true);
+        for (int i = 0; i < 2; i++) {
+            Vec3 w = TrackToWorld(c.hand[i], headNoYaw, basePos, bodyYaw - yawOffset);
+            N::SET_IK_TARGET(ped, i == 0 ? g_cfg.ikLeft : g_cfg.ikRight, w, 100, 200);
+        }
+    }
+    SetRenderedEye(0);
+}
+
 static void ScriptMain() {
     g_cfg = LoadConfig("RDR2-VR.ini");
     g_eyeFrameOffset = g_cfg.eyeFrameOffset;
@@ -207,9 +272,9 @@ static void ScriptMain() {
                 ReleaseWalkKeys();
                 if (g_cfg.xboxLayout) UpdateMenuControls(g_cfg);   // menude A/B/joystick
             } else {
-                StartCam();
                 if (g_cfg.hideHud) N::HIDE_HUD_AND_RADAR_THIS_FRAME();
-                UpdateVRCamera();
+                if (g_cfg.camMode == 1) { StopCam(); UpdateVRCameraNative(); }
+                else { StartCam(); UpdateVRCamera(); }
                 UpdateRidingControls(g_cfg);
             }
         }
