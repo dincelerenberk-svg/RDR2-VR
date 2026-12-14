@@ -16,6 +16,24 @@
 #include "log.h"
 
 static Hash H(const char* s) { return N::GET_HASH_KEY(s); }
+
+// Yaya yurume icin yedek: joystick'i klavyenin W/A/S/D tuslarina cevir (SendInput, tarama kodu).
+// SET_CONTROL_VALUE_NEXT_FRAME yayayken karakteri yurutmuyor (oyunda goruldu); klavye her zaman calisir.
+static void Key(WORD scan, bool down) {
+    INPUT in{}; in.type = INPUT_KEYBOARD;
+    in.ki.wScan = scan;
+    in.ki.dwFlags = KEYEVENTF_SCANCODE | (down ? 0 : KEYEVENTF_KEYUP);
+    SendInput(1, &in, sizeof(in));
+}
+struct VKey { WORD scan; bool held = false; void Set(bool on) { if (on != held) { Key(scan, on); held = on; } } };
+static VKey kW{ 0x11 }, kA{ 0x1E }, kS{ 0x1F }, kD{ 0x20 }, kShift{ 0x2A };
+void ReleaseWalkKeys() { kW.Set(false); kA.Set(false); kS.Set(false); kD.Set(false); kShift.Set(false); }
+static void WalkWithKeys(float stickX, float stickY, bool run) {
+    const float t = 0.35f;
+    kW.Set(stickY > t); kS.Set(stickY < -t);
+    kD.Set(stickX > t); kA.Set(stickX < -t);
+    kShift.Set(run && (fabsf(stickX) > t || fabsf(stickY) > t));
+}
 static void Press(Hash h, bool on) { if (on) N::SET_CONTROL_VALUE_NEXT_FRAME(0, h, 1.0f); }
 
 // Menuler / ara sahneler (sinema modu) icin: A = sec, B = geri, joystick = gez
@@ -68,7 +86,7 @@ void UpdateRidingControls(const Config& cfg) {
     static bool armed = true;
 
     Controllers c = vr::LatestControllers();
-    if (!c.valid) return;
+    if (!c.valid) { ReleaseWalkKeys(); return; }
 
     bool onHorse = N::IS_PED_ON_MOUNT(N::PLAYER_PED_ID());
 
@@ -84,6 +102,7 @@ void UpdateRidingControls(const Config& cfg) {
     Press(wheel, c.gripL > 0.5f);
 
     if (onHorse) {
+        ReleaseWalkKeys();
         // Atta yurume eksenlerini de gonder: bazi durumlarda (inis/binis animasyonu) oyun bunlari okur
         if (lr != 0.f) { N::SET_CONTROL_VALUE_NEXT_FRAME(0, hHorseLR, lr); N::SET_CONTROL_VALUE_NEXT_FRAME(0, hMoveLR, lr); }
         if (ud != 0.f) { N::SET_CONTROL_VALUE_NEXT_FRAME(0, hHorseUD, ud); N::SET_CONTROL_VALUE_NEXT_FRAME(0, hMoveUD, ud); }
@@ -108,6 +127,7 @@ void UpdateRidingControls(const Config& cfg) {
         sprintFramesLeft = 0;
         if (lr != 0.f) N::SET_CONTROL_VALUE_NEXT_FRAME(0, hMoveLR, lr);
         if (ud != 0.f) N::SET_CONTROL_VALUE_NEXT_FRAME(0, hMoveUD, ud);
+        if (cfg.walkWithKeys) WalkWithKeys(c.stickX, c.stickY, c.a);
         Press(run, c.a);
         Press(jump, c.x);
         Press(enter, c.y);

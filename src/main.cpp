@@ -21,6 +21,7 @@ bool InstallD3D12Hooks();
 void RemoveD3D12Hooks();
 void UpdateRidingControls(const Config& cfg);
 void UpdateMenuControls(const Config& cfg);
+void ReleaseWalkKeys();
 std::atomic<bool> g_vrActive{ false };
 int g_eyeFrameOffset = 0;
 
@@ -195,6 +196,7 @@ static void ScriptMain() {
     while (true) {
         if (GetAsyncKeyState(g_cfg.toggleKey) & 1) {
             g_enabled ? DisableVR() : EnableVR();
+            ReleaseWalkKeys();
         }
         if (g_enabled) {
             bool cinemaNow = ShouldUseCinema();
@@ -202,6 +204,7 @@ static void ScriptMain() {
             if (cinemaNow) {
                 StopCam();          // oyunun kendi ara sahne kamerasi aynen gosterilsin
                 g_aiming = false;
+                ReleaseWalkKeys();
                 if (g_cfg.xboxLayout) UpdateMenuControls(g_cfg);   // menude A/B/joystick
             } else {
                 StartCam();
