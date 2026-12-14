@@ -1,4 +1,4 @@
-// RDR2-VR — ScriptHookRDR2 ASI eklentisi (kendi SDK katmanimizla, resmi SDK gerekmez)
+﻿// RDR2-VR â€” ScriptHookRDR2 ASI eklentisi (kendi SDK katmanimizla, resmi SDK gerekmez)
 // - Alternatif goz kamerasi + kafa takibi
 // - Menu / ara sahne / kararma: sinema modu (sabit dev ekran, mide bulantisi yok)
 // - Kolla nisan alma ve ates etme, ellerin isaretleri
@@ -121,6 +121,9 @@ static void UpdateVRCamera() {
     if (c.recenter && !lastRecenter) { yawOffset = head.yaw; Log("Goruntu ortalandi."); }
     lastRecenter = c.recenter;
     head.yaw -= yawOffset;
+    // Takip alani -> dunya donusu. Ortalama (yawOffset) kafaya uygulaniyor; ellere de uygulanmali,
+    // yoksa ortaladiktan sonra eller donuk / ayna gibi (sag-sol ters) gorunur.
+    const float trackYawBase = -yawOffset;
     c.aim.yaw -= yawOffset;
 
     // Sag joystick: oyunun kendi kamerasini dondurur, karakter/at da o yone doner
@@ -154,19 +157,19 @@ static void UpdateVRCamera() {
         Ped ped = N::PLAYER_PED_ID();
         N::SET_PED_CAN_ARM_IK(ped, true);
         for (int i = 0; i < 2; i++) {
-            Vec3 w = TrackToWorld(c.hand[i], head, basePos, baseRot.z);
+            Vec3 w = TrackToWorld(c.hand[i], head, basePos, baseRot.z + trackYawBase);
             N::SET_IK_TARGET(ped, i == 0 ? g_cfg.ikLeft : g_cfg.ikRight, w, 100, 200);
         }
     }
 
     if (g_cfg.showHands && c.valid) {
         for (int i = 0; i < 2; i++) {
-            Vec3 w = TrackToWorld(c.hand[i], head, basePos, baseRot.z);
+            Vec3 w = TrackToWorld(c.hand[i], head, basePos, baseRot.z + trackYawBase);
             N::DRAW_MARKER(g_cfg.handMarker, w, 0.06f, 230, 200, 160, 180);
         }
         if (g_aiming) {   // nisan noktasi: elin 1.5 m ilerisi
             float ay = (baseRot.z + c.aim.yaw) * D2R, ap = c.aim.pitch * D2R;
-            Vec3 h = TrackToWorld(c.hand[1], head, basePos, baseRot.z);
+            Vec3 h = TrackToWorld(c.hand[1], head, basePos, baseRot.z + trackYawBase);
             Vec3 tip = Add(h, { -sinf(ay) * cosf(ap) * 1.5f, cosf(ay) * cosf(ap) * 1.5f, sinf(ap) * 1.5f });
             N::DRAW_MARKER(g_cfg.handMarker, tip, 0.03f, 255, 60, 60, 200);
         }
