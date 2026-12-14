@@ -1,0 +1,6 @@
+build/
+KURULUM/
+*.log
+importlib/*.exp
+DURUM.txt
+GECE-RAPORU.txt
