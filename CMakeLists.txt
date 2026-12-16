@@ -11,7 +11,16 @@ FetchContent_MakeAvailable(minhook openxr)
 
 # Resmi ScriptHookRDR2 SDK'si GEREKMEZ: src/shook.h kendi baglayicimiz
 add_library(RDR2VR SHARED
-    src/main.cpp src/horse.cpp src/pose_source.cpp src/vr_runtime.cpp src/d3d12_hook.cpp)
+    src/main.cpp src/horse.cpp src/pose_source.cpp src/vr_runtime.cpp src/d3d12_hook.cpp src/kinect.cpp)
+# Kinect v2 SDK varsa Kinect destegi derlenir (yoksa kinect.cpp bos calisir)
+set(KINECT_INC "$ENV{KINECTSDK20_DIR}inc")
+if(NOT EXISTS "${KINECT_INC}/Kinect.h")
+    set(KINECT_INC "C:/Program Files/Microsoft SDKs/Kinect/v2.0_1409/inc")
+endif()
+if(EXISTS "${KINECT_INC}/Kinect.h")
+    target_include_directories(RDR2VR PRIVATE "${KINECT_INC}")
+    message(STATUS "Kinect v2 SDK bulundu: ${KINECT_INC}")
+endif()
 target_compile_definitions(RDR2VR PRIVATE NOMINMAX)
 target_link_libraries(RDR2VR PRIVATE minhook openxr_loader d3d12 dxgi
     ${CMAKE_SOURCE_DIR}/importlib/ScriptHookRDR2.lib)   # kendi urettigimiz ice aktarma kutuphanesi

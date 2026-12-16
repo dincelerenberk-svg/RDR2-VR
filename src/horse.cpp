@@ -1,11 +1,11 @@
-// Quest kollari -> Xbox kolu duzeni (oyunun kendi tus semasi)
+﻿// Quest kollari -> Xbox kolu duzeni (oyunun kendi tus semasi)
 //   Sol joystick  : yuru / at sur          Sag joystick : don
 //   A : kos (atta: hizlan)                  B : yumruk / sarjor degistir
 //   X : zipla (atta: atla)                  Y : bin / in / etkilesim
 //   LT: nisan al   RT: ates et              LB: silah carki   RB: siper
 //   Sol joystick bas: egil                  Menu tusu: duraklat
 //   Iki joystick'e birlikte bas: goruntuyu ortala
-// Ek: atta elini hizla asagi indirmek (dizgin) de atı hizlandirir.
+// Ek: atta elini hizla asagi indirmek (dizgin) de atÄ± hizlandirir.
 // Kontrol adlari hash'e oyun icinde cevrilir (GET_HASH_KEY); oyunda olmayan ad hicbir sey yapmaz.
 
 #include <windows.h>
@@ -14,6 +14,7 @@
 #include "config.h"
 #include "vr_runtime.h"
 #include "log.h"
+#include "body_gestures.h"
 
 static Hash H(const char* s) { return N::GET_HASH_KEY(s); }
 
@@ -106,6 +107,18 @@ void UpdateRidingControls(const Config& cfg) {
         // Atta yurume eksenlerini de gonder: bazi durumlarda (inis/binis animasyonu) oyun bunlari okur
         if (lr != 0.f) { N::SET_CONTROL_VALUE_NEXT_FRAME(0, hHorseLR, lr); N::SET_CONTROL_VALUE_NEXT_FRAME(0, hMoveLR, lr); }
         if (ud != 0.f) { N::SET_CONTROL_VALUE_NEXT_FRAME(0, hHorseUD, ud); N::SET_CONTROL_VALUE_NEXT_FRAME(0, hMoveUD, ud); }
+        // Kinect: one egil -> at ileri + hizlan, arkaya yaslan -> dur
+        if (cfg.useKinect) {
+            BodyGestures b = kinect::Latest();
+            static DWORD nextKick = 0;
+            DWORD tnow = GetTickCount();
+            if (b.tracked && b.lean > cfg.kinectLeanFwd) {
+                if (ud == 0.f) N::SET_CONTROL_VALUE_NEXT_FRAME(0, hHorseUD, -1.f);
+                if (tnow >= nextKick) { sprintFramesLeft = 4; nextKick = tnow + 450; }
+            } else if (b.tracked && b.lean < cfg.kinectLeanBack) {
+                Press(hStop, true);
+            }
+        }
         Press(hSprint, c.a);
         Press(hJump, c.x);
         Press(hExit, c.y);
@@ -128,7 +141,15 @@ void UpdateRidingControls(const Config& cfg) {
         // YENI YURUME: yayayken sadece klavye (W/A/S/D + Shift) kullanilir; oyunun kendi yurume
         // sistemi calisir, karakter kameranin (= kafanin) baktigi yone yurur. Eski eksen enjeksiyonu
         // klavyeyle cakisip takilmalara yol aciyordu, kaldirildi.
-        if (cfg.walkWithKeys) WalkWithKeys(c.stickX, c.stickY, c.a);
+        // Kinect: yerinde yuru/kos -> ileri (joystick bos ise), comel -> egil
+        float sx = c.stickX, sy = c.stickY; bool runKey = c.a;
+        if (cfg.useKinect) {
+            BodyGestures b = kinect::Latest();
+            if (b.tracked && fabsf(sx) < 0.35f && fabsf(sy) < 0.35f && b.walking) { sy = 1.f; runKey = runKey || b.running; }
+            static bool lastCrouch = false;
+            if (b.tracked && b.crouched != lastCrouch) { Press(duck, true); lastCrouch = b.crouched; }
+        }
+        if (cfg.walkWithKeys) WalkWithKeys(sx, sy, runKey);
         else {
             if (lr != 0.f) N::SET_CONTROL_VALUE_NEXT_FRAME(0, hMoveLR, lr);
             if (ud != 0.f) N::SET_CONTROL_VALUE_NEXT_FRAME(0, hMoveUD, ud);

@@ -23,6 +23,9 @@ struct Config {
     int   ikLeft = 3, ikRight = 4; // oyunda dogrulandi: 3 = sol kol, 4 = sag kol
     float headForward    = 0.15f; // kamera kafanin kac m onunde (sapka/kafa gorunmesin)
     float headUp         = 0.0f;
+    bool  useKinect      = true;  // Kinect v2 varsa: yerinde yuru, comel, atta egil
+    float kinectLeanFwd  = 0.10f; // bu kadar one egilince at hizlanir (metre)
+    float kinectLeanBack = -0.07f;// bu kadar arkaya yaslaninca at durur
     int   camMode        = 1;     // 1 = oyunun kendi FP kamerasi (titremez, kafa gorunmez), 0 = eski
     bool  walkWithKeys   = true;  // yayan yururken joystick -> W/A/S/D
     bool  xboxLayout     = true;  // menude A/B/joystick ile gezinme
@@ -69,6 +72,9 @@ inline Config LoadConfig(const char* file) {
     c.ikRight        = GetPrivateProfileIntA("VR", "IKRight", 4, path);
     c.headForward    = f("HeadForward", c.headForward);
     c.headUp         = f("HeadUp", c.headUp);
+    c.useKinect      = GetPrivateProfileIntA("VR", "UseKinect", 1, path) != 0;
+    c.kinectLeanFwd  = f("KinectLeanForward", c.kinectLeanFwd);
+    c.kinectLeanBack = f("KinectLeanBack", c.kinectLeanBack);
     c.camMode        = GetPrivateProfileIntA("VR", "CamMode", 1, path);
     if (c.camMode == 1) c.stereo = false;   // oyun kamerasi tek goruntu verir
     c.walkWithKeys   = GetPrivateProfileIntA("VR", "WalkWithKeys", 1, path) != 0;

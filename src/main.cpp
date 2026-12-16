@@ -22,6 +22,7 @@ void RemoveD3D12Hooks();
 void UpdateRidingControls(const Config& cfg);
 void UpdateMenuControls(const Config& cfg);
 void ReleaseWalkKeys();
+#include "body_gestures.h"
 std::atomic<bool> g_vrActive{ false };
 int g_eyeFrameOffset = 0;
 
@@ -258,6 +259,7 @@ static void ScriptMain() {
         g_cfg.invertYaw, g_cfg.invertPitch, g_cfg.invertRoll, g_cfg.eyeFrameOffset);
     Log("OpenXR calisma zamani: %s", g_cfg.xrRuntime);
     if (g_cfg.useOpenXR) InstallD3D12Hooks();
+    if (g_cfg.useKinect) kinect::Start();
     while (true) {
         if (GetAsyncKeyState(g_cfg.toggleKey) & 1) {
             g_enabled ? DisableVR() : EnableVR();
